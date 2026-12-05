@@ -1,4 +1,4 @@
-import { getAppwriteUser, signInWithAppwriteGoogle, signOutFromAppwrite } from "@/services/appwriteAuth";
+import { APPWRITE_UNAVAILABLE_MESSAGE, getAppwriteUser, isAppwriteUnavailableError, signInWithAppwriteGoogle, signOutFromAppwrite } from "@/services/appwriteAuth";
 import { useTasbeehStore } from "@/stores/tasbeehStore";
 import { markGuestBaseline, migrateGuestData } from "@/services/tasbeehEventSync";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -17,6 +17,8 @@ interface AuthContextType {
     user: User | null;
     loading: boolean;
     isAuthenticated: boolean;
+    authUnavailable: boolean;
+    authUnavailableMessage: string | null;
     logout: () => Promise<void>;
     signInWithGoogle: () => Promise<void>;
 }
@@ -27,6 +29,7 @@ const CACHED_USER_KEY = "tasbeeh_cached_user";
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
+    const [authUnavailable, setAuthUnavailable] = useState(false);
 
     useEffect(() => {
         getAppwriteUser()
@@ -41,7 +44,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setUser(nextUser);
                 void AsyncStorage.setItem(CACHED_USER_KEY, JSON.stringify(nextUser));
             })
-            .catch(async () => {
+            .catch(async (error) => {
+                if (isAppwriteUnavailableError(error)) {
+                    setAuthUnavailable(true);
+                    return;
+                }
                 // A temporary network failure must not turn an authenticated
                 // user into an anonymous user, including after a cold launch.
                 try {
@@ -80,7 +87,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const signInWithGoogle = async () => {
-        await signInWithAppwriteGoogle();
+        try {
+            await signInWithAppwriteGoogle();
+        } catch (error) {
+            if (isAppwriteUnavailableError(error)) setAuthUnavailable(true);
+            throw error;
+        }
         const appwriteUser = await getAppwriteUser();
         try {
             await migrateGuestData(appwriteUser.$id);
@@ -107,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, isAuthenticated: !!user, logout, signInWithGoogle }}>
+        <AuthContext.Provider value={{ user, loading, isAuthenticated: !!user, authUnavailable, authUnavailableMessage: authUnavailable ? APPWRITE_UNAVAILABLE_MESSAGE : null, logout, signInWithGoogle }}>
             {children}
         </AuthContext.Provider>
     );
