@@ -32,7 +32,7 @@ export function TasbeehRing({
     return (
         <View style={styles.ring}>
             <Image
-                source={require("@/assets/images/background-v1.webp")}
+                source={require("@/assets/images/background-v2.webp")}
                 style={[styles.background, { width: imageSize, height: imageSize, borderRadius: imageSize / 2 }]}
                 resizeMode="cover"
             />
