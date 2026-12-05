@@ -12,6 +12,16 @@ const GOOGLE_WEB_CLIENT_ID = "54913434337-226cbfet04pjn52fbgqulf6s83c2pggt.apps.
 
 const authAccount = Platform.OS === "web" ? account : nativeAccount;
 
+export function isAppwriteUnavailableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; statusCode?: unknown; message?: unknown };
+  const message = typeof candidate.message === "string" ? candidate.message : "";
+  return candidate.code === 402 || candidate.statusCode === 402 || /payment required|project.*(read.?only|suspend|billing)/i.test(message);
+}
+
+export const APPWRITE_UNAVAILABLE_MESSAGE =
+  "Sign-in is temporarily unavailable while our account service is being restored. You can continue using the app, and your progress will stay on this device.";
+
 const getRedirectUri = () => {
   if (Platform.OS === "web" && typeof window !== "undefined") {
     return `${window.location.origin}/auth/appwrite-callback`;

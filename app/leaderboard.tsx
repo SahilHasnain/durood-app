@@ -16,7 +16,7 @@ function formatCount(count: number) {
 }
 
 export default function LeaderboardScreen() {
-    const { isAuthenticated, signInWithGoogle } = useAuth();
+    const { isAuthenticated, authUnavailable, authUnavailableMessage, signInWithGoogle } = useAuth();
     const router = useRouter();
     const { theme: activeTheme } = useAppearance();
     const styles = createStyles(activeTheme);
@@ -81,10 +81,10 @@ export default function LeaderboardScreen() {
                     <View style={styles.stateCard}>
                         <Ionicons name="lock-closed-outline" size={28} color={activeTheme.colors.primary.main} />
                         <Text style={styles.stateTitle}>Sign in to join</Text>
-                        <Text style={styles.stateText}>City leaderboard participation is available to signed-in users.</Text>
-                        <Pressable style={styles.primaryButton} onPress={() => setShowAuthPrompt(true)}>
+                        <Text style={styles.stateText}>{authUnavailable ? authUnavailableMessage : "City leaderboard participation is available to signed-in users."}</Text>
+                        {!authUnavailable && <Pressable style={styles.primaryButton} onPress={() => setShowAuthPrompt(true)}>
                             <Text style={styles.primaryButtonText}>Sign in</Text>
-                        </Pressable>
+                        </Pressable>}
                     </View>
                 ) : loading && !data ? (
                     <View style={styles.stateCard}>
@@ -142,7 +142,7 @@ export default function LeaderboardScreen() {
                 )}
             </ScrollView>
             <AutomatedAuthSheet
-                visible={showAuthPrompt}
+                visible={showAuthPrompt && !authUnavailable}
                 onDismiss={() => setShowAuthPrompt(false)}
                 onSignIn={handleSignIn}
             />

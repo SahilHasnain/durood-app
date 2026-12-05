@@ -16,7 +16,6 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import { router, useFocusEffect } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
@@ -58,7 +57,7 @@ function formatDuration(totalSeconds: number): string {
 }
 
 export default function Home() {
-    const { theme: activeTheme, isDark } = useAppearance();
+    const { theme: activeTheme } = useAppearance();
     const styles = createStyles(activeTheme);
     const HEADER_HEIGHT = 60;
     const RING_SIZE = 200;
@@ -82,7 +81,7 @@ export default function Home() {
     const [preferredSessionGoal, setPreferredSessionGoal] = useState(DEFAULT_SESSION_GOAL);
     const [showSignInSheet, setShowSignInSheet] = useState(false);
     const [showAutomatedAuthSheet, setShowAutomatedAuthSheet] = useState(false);
-    const { isAuthenticated, loading: authLoading, signInWithGoogle } = useAuth();
+    const { isAuthenticated, loading: authLoading, authUnavailable, authUnavailableMessage, signInWithGoogle } = useAuth();
 const [sessionGoal, setSessionGoal] = useState<number | null>(null);
     const [sessionGoalInput, setSessionGoalInput] = useState("");
     const [showSessionGoalSheet, setShowSessionGoalSheet] = useState(false);
@@ -237,7 +236,7 @@ const [sessionGoal, setSessionGoal] = useState<number | null>(null);
     }, [initialized, lifetimeTotal]);
 
     useEffect(() => {
-        if (authLoading || isAuthenticated || !initialized) return;
+        if (authLoading || authUnavailable || isAuthenticated || !initialized) return;
         if (lifetimeTotal < SIGN_IN_MILESTONE) return;
 
         const currentMilestone = Math.floor(lifetimeTotal / SIGN_IN_MILESTONE);
@@ -246,7 +245,7 @@ const [sessionGoal, setSessionGoal] = useState<number | null>(null);
         setShowAutomatedAuthSheet(true);
         lastPromptedMilestone.current = currentMilestone;
         void AsyncStorage.setItem(LAST_PROMPT_MILESTONE_KEY, String(currentMilestone));
-    }, [authLoading, isAuthenticated, initialized, lifetimeTotal]);
+    }, [authLoading, authUnavailable, isAuthenticated, initialized, lifetimeTotal]);
 
     useEffect(() => {
         if (!sessionActive || sessionPaused || !sessionStartedAt) return;
@@ -909,13 +908,6 @@ if (authLoading || !initialized || loading) {
                             <Text style={styles.actionButtonText}>Manual Add</Text>
                         </TouchableOpacity>
                 </View>
-                {isDark && (
-                    <LinearGradient
-                        pointerEvents="none"
-                        colors={[activeTheme.colors.semantic.scrim12, activeTheme.colors.scrim.medium]}
-                        style={styles.eyeComfortOverlay}
-                    />
-                )}
             </ScrollView>
 
             {/* Manual Add Sheet */}
@@ -988,9 +980,9 @@ if (authLoading || !initialized || loading) {
                         <Ionicons name="cloud-upload-outline" size={40} color={theme.colors.primary.main} />
                         <Text style={styles.signInSheetTitle}>Save Your Progress</Text>
                         <Text style={styles.signInSheetText}>
-                            Sign in to sync your tasbeeh counts, streaks, and goals across all your devices.
+                            {authUnavailable ? authUnavailableMessage : "Sign in to sync your tasbeeh counts, streaks, and goals across all your devices."}
                         </Text>
-                        <TouchableOpacity
+                        {!authUnavailable && <TouchableOpacity
                             style={styles.signInSheetButton}
                             onPress={() => {
                                 setShowSignInSheet(false);
@@ -999,7 +991,7 @@ if (authLoading || !initialized || loading) {
                         >
                             <Ionicons name="logo-google" size={20} color={theme.colors.text.primary} />
                             <Text style={styles.signInSheetButtonText}>Sign in with Google</Text>
-                        </TouchableOpacity>
+                        </TouchableOpacity>}
                         <TouchableOpacity
                             style={styles.signInSkipButton}
                             onPress={() => setShowSignInSheet(false)}
@@ -1010,7 +1002,7 @@ if (authLoading || !initialized || loading) {
                 </Pressable>
             </Modal>
             <AutomatedAuthSheet
-                visible={showAutomatedAuthSheet}
+                visible={showAutomatedAuthSheet && !authUnavailable}
                 onDismiss={() => setShowAutomatedAuthSheet(false)}
                 onSignIn={async () => {
                     setShowAutomatedAuthSheet(false);
@@ -1035,10 +1027,6 @@ return StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: theme.colors.background.primary,
-    },
-    eyeComfortOverlay: {
-        ...StyleSheet.absoluteFillObject,
-        zIndex: 10,
     },
     confettiOverlay: {
         position: "absolute",

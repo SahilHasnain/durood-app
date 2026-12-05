@@ -42,7 +42,7 @@ const PROGRESS_VISIT_LIMIT = 10;
 export default function Progress() {
     const HEADER_HEIGHT = 60;
     const { tabBarHeight, showTabBar } = useTabBarVisibility();
-    const { user, signInWithGoogle } = useAuth();
+    const { user, authUnavailable, signInWithGoogle } = useAuth();
     const { theme: activeTheme } = useAppearance();
     const styles = createStyles(activeTheme);
     const headerTranslateY = useSharedValue(0);
@@ -60,7 +60,7 @@ export default function Progress() {
             showTabBar();
 
             const activeUserId = user?.id;
-            if (!activeUserId && !authPromptedThisSession.current) {
+            if (!activeUserId && !authUnavailable && !authPromptedThisSession.current) {
                 void AsyncStorage.getItem(PROGRESS_VISIT_COUNT_KEY).then(async (value) => {
                     const visits = value ? parseInt(value, 10) : 0;
                     if (visits >= PROGRESS_VISIT_LIMIT) {
@@ -83,12 +83,12 @@ export default function Progress() {
             } else {
                 void state.refreshPlannerData(activeUserId);
             }
-        }, [user?.id, showTabBar])
+        }, [user?.id, authUnavailable, showTabBar])
     );
 
     const authPrompt = (
         <AutomatedAuthSheet
-            visible={showAuthPrompt}
+            visible={showAuthPrompt && !authUnavailable}
             onDismiss={() => setShowAuthPrompt(false)}
             onSignIn={async () => {
                 setShowAuthPrompt(false);
