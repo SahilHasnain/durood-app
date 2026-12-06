@@ -352,6 +352,9 @@ const [sessionGoal, setSessionGoal] = useState<number | null>(null);
     }, [applyIncrement]);
 
     const beginSession = useCallback(() => {
+        // The two screen layouts mount separate overlays; clear any celebration
+        // already in flight so switching into focus mode cannot replay it.
+        setConfettiKey(null);
         if (quickFlushTimer.current) {
             clearTimeout(quickFlushTimer.current);
         }
@@ -458,6 +461,8 @@ const [sessionGoal, setSessionGoal] = useState<number | null>(null);
 
     const endSession = useCallback(async () => {
         if (!sessionActive) return;
+        // Avoid remounting an in-flight overlay when returning to the regular view.
+        setConfettiKey(null);
         const finalCount = sessionCount;
         const endedAt = Date.now();
         const duration = sessionPaused

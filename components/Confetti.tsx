@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { theme } from "@/constants/theme";
+import { useAppearance } from "@/contexts/AppearanceContext";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
     Easing,
@@ -111,6 +112,7 @@ type ConfettiTextProps = {
 };
 
 function ConfettiText({ x, y, textWidth, textHeight }: ConfettiTextProps) {
+    const { isDark } = useAppearance();
     const scale = useSharedValue(0);
     const opacity = useSharedValue(0);
 
@@ -141,7 +143,13 @@ function ConfettiText({ x, y, textWidth, textHeight }: ConfettiTextProps) {
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.6}
-            style={[styles.confettiText, { left: x - textWidth / 2, top: y - textHeight / 2, width: textWidth }, animatedStyle]}
+            style={[styles.confettiText, {
+                left: x - textWidth / 2,
+                top: y - textHeight / 2,
+                width: textWidth,
+                color: isDark ? theme.colors.semantic.warningPale : "#4A3512",
+                textShadowColor: isDark ? theme.colors.accentBorder : "rgba(255,255,255,0.9)",
+            }, animatedStyle]}
         >
             {TEXT_LABEL}
         </Animated.Text>
@@ -201,8 +209,6 @@ const styles = StyleSheet.create({
         textAlign: "center",
         fontSize: 44,
         fontWeight: "900",
-        color: theme.colors.semantic.warningPale,
-        textShadowColor: theme.colors.accentBorder,
         textShadowOffset: { width: 0, height: 2 },
         textShadowRadius: 8,
     },

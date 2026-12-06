@@ -263,7 +263,6 @@ export function AnimatedTabBar({
                     </View>
                 </>
             )}
-             {isDesktop && <Text style={[styles.desktopFooter, { color: activeTheme.colors.text.tertiary }]}>Take a moment for salawat.</Text>}
         </Animated.View>
     );
 }
