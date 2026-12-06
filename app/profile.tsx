@@ -17,7 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Alert, Linking, Modal, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Profile() {
@@ -248,6 +248,55 @@ export default function Profile() {
             await evaluateDalailReminder().catch((error) => console.error("Failed to update dalail reminder:", error));
         }
     };
+
+    const shareApp = async () => {
+        try {
+            await Share.share({
+                title: "Durood Time",
+                message: "Build a daily Durood habit with Durood Time: https://play.google.com/store/apps/details?id=com.duroodepak",
+            });
+        } catch {
+            Alert.alert("Unable to share", "Please try again later.");
+        }
+    };
+
+    const rateApp = async () => {
+        const url = Platform.OS === "ios"
+            ? "https://apps.apple.com/search?term=Durood%20Time"
+            : "https://play.google.com/store/apps/details?id=com.duroodepak";
+        try {
+            await Linking.openURL(url);
+        } catch {
+            Alert.alert("Unable to open store", "Please try again later.");
+        }
+    };
+
+    const supportCard = (
+        <View style={[styles.appearanceCard, { gap: 14 }]}>
+            <View>
+                <Text style={styles.appearanceTitle}>Enjoying Durood Time?</Text>
+                <Text style={styles.appearanceDescription}>Share the app or leave a rating.</Text>
+            </View>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+                <TouchableOpacity
+                    onPress={() => void shareApp()}
+                    accessibilityRole="button"
+                    style={{ flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 12, backgroundColor: activeTheme.colors.primary.main }}
+                >
+                    <Ionicons name="share-outline" size={18} color={activeTheme.colors.surface.elevated} />
+                    <Text style={{ color: activeTheme.colors.surface.elevated, fontWeight: "700" }}>Share app</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                    onPress={() => void rateApp()}
+                    accessibilityRole="button"
+                    style={{ flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 12, borderWidth: 1, borderColor: activeTheme.colors.primary.main }}
+                >
+                    <Ionicons name="star-outline" size={18} color={activeTheme.colors.primary.main} />
+                    <Text style={{ color: activeTheme.colors.primary.main, fontWeight: "700" }}>Rate us</Text>
+                </TouchableOpacity>
+            </View>
+        </View>
+    );
 
     const appearanceOptions: { value: AppearancePreference; label: string }[] = [
         { value: "system", label: "System" },
@@ -526,6 +575,7 @@ export default function Profile() {
                     </TouchableOpacity>
                     {appearanceCard}
                     {Platform.OS !== "web" ? notificationsCard : null}
+                    {supportCard}
                 </View>
                 </ScrollView>
                 {diagnosticModal}
@@ -628,6 +678,7 @@ export default function Profile() {
                     </View>
                     {appearanceCard}
                     {Platform.OS !== "web" ? notificationsCard : null}
+                    {supportCard}
                     {user?.labels.includes("admin") ? (
                         <TouchableOpacity style={styles.adminToolsCard} onPress={() => router.push("/admin-users" as never)}>
                             <View style={styles.adminToolsIcon}>

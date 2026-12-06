@@ -482,14 +482,15 @@ export const useTasbeehStore = create<TasbeehState & TasbeehActions>((set, get) 
         const todayKey = getTodayKey();
         const lastActiveDate = await AsyncStorage.getItem(LAST_ACTIVE_DATE_KEY);
         const isNewDay = Boolean(lastActiveDate && lastActiveDate !== todayKey);
+        const localHistory = isNewDay ? await readDailyHistory() : null;
         const normalizedNewData = { ...newData };
 
         if (isNewDay && typeof newData.count === "number") {
           const incrementAmount = Math.max(0, newData.count - currentState.count);
           normalizedNewData.count = incrementAmount;
           normalizedNewData.streak = incrementAmount > 0
-            ? Math.max(currentState.streak + 1, 1)
-            : currentState.streak;
+            ? calculateLocalStreak(localHistory ?? []) + 1
+            : calculateLocalStreak(localHistory ?? []);
         }
 
         const updatedData = { ...currentState, ...normalizedNewData };
@@ -961,7 +962,9 @@ async function loadFromAsyncStorage(
     const storedCount = isToday && countStr ? parseInt(countStr, 10) : 0;
     const storedLifetime = lifetimeStr ? parseInt(lifetimeStr, 10) : 0;
     const storedStreak = streakStr ? parseInt(streakStr, 10) : 0;
-    const localStreak = Math.max(storedStreak, calculateLocalStreak(history));
+    // Daily history is authoritative for streak continuity. The cached streak can
+    // be stale after an idle day, so never let it preserve a broken streak.
+    const localStreak = calculateLocalStreak(history);
     void recordTasbeehDebug("storage:read", {
       isToday,
       lastActiveDate,
@@ -973,7 +976,7 @@ async function loadFromAsyncStorage(
       count: Math.max(storedCount, isToday ? currentState.count : 0),
       target: targetStr ? parseInt(targetStr, 10) : 100,
       lifetimeTotal: Math.max(storedLifetime, currentState.lifetimeTotal),
-      streak: Math.max(localStreak, currentState.streak),
+      streak: localStreak,
       loading: false,
       syncing: false,
       initialized: true,
@@ -982,7 +985,7 @@ async function loadFromAsyncStorage(
     void recordTasbeehDebug("storage:applied", {
       count: Math.max(storedCount, isToday ? currentState.count : 0),
       lifetimeTotal: Math.max(storedLifetime, currentState.lifetimeTotal),
-      streak: Math.max(storedStreak, currentState.streak),
+      streak: localStreak,
     });
 
     if (!isToday && countStr && parseInt(countStr, 10) > 0) {
