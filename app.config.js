@@ -48,7 +48,7 @@ export default {
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: getUniqueIdentifier(),
-      versionCode: 21,
+      versionCode: 22,
     },
     web: {
       bundler: "metro",
