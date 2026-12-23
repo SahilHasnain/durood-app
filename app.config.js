@@ -65,7 +65,6 @@ export default {
         },
 ],
       "expo-sqlite",
-      "expo-web-browser",
       [
         "expo-notifications",
         {
